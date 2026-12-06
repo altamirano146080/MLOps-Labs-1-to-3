@@ -235,3 +235,6 @@ mlruns/
 plots/
 results/
 .env
+
+# Local academic report - do not commit
+/reports/
