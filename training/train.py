@@ -5,6 +5,10 @@ from pathlib import Path
 import random
 
 import click
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # pylint: disable=wrong-import-position
 import mlflow
 import mlflow.pytorch
 import optuna
@@ -187,12 +191,16 @@ def run_training(
     )
 
     best_val_acc = 0.0
+    train_losses: list[float] = []
+    val_losses: list[float] = []
     for epoch in range(epochs):
         train_loss, train_acc = train_one_epoch(
             model, train_loader, criterion, optimizer, device
         )
         val_loss, val_acc = evaluate(model, val_loader, criterion, device)
         best_val_acc = max(best_val_acc, val_acc)
+        train_losses.append(train_loss)
+        val_losses.append(val_loss)
 
         mlflow.log_metrics(
             {
@@ -207,8 +215,21 @@ def run_training(
         if trial is not None:
             trial.report(val_acc, step=epoch)
             if trial.should_prune():
-                mlflow.set_tag("pruned", "true")
+                mlflow.set_tag("trial_state", "pruned")
                 raise optuna.TrialPruned()
+
+    fig, ax = plt.subplots()
+    ax.plot(range(len(train_losses)), train_losses, label="Train Loss")
+    ax.plot(range(len(val_losses)), val_losses, label="Validation Loss")
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("Loss")
+    ax.set_title(f"Loss Curve ({architecture})")
+    ax.legend()
+    plot_path = Path("loss_curve.png")
+    fig.savefig(plot_path, bbox_inches="tight")
+    plt.close(fig)
+    mlflow.log_artifact(str(plot_path))
+    plot_path.unlink(missing_ok=True)
 
     return model, class_names, best_val_acc
 
