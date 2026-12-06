@@ -9,9 +9,12 @@ Image classification, resizing, and preprocessing application built incrementall
 - `mylib/` — Core image processing and prediction logic (`mylib/image_classifier.py`).
 - `cli/` — Command-line interface built with `click` (`cli/cli.py`).
 - `api/` — FastAPI REST API (`api/api.py`).
+- `gui/` — Gradio web frontend (`gui/app.py`, `gui/requirements.txt`).
 - `templates/` — HTML home page served at `/` (`templates/home.html`).
-- `tests/` — Unit and integration tests (`test_logic.py`, `test_cli.py`, `test_api.py`).
-- `.github/workflows/CI.yml` — GitHub Actions CI workflow (install, format check, lint, and tests).
+- `tests/` — Unit and integration tests (`test_logic.py`, `test_cli.py`, `test_api.py`, `test_gui.py`).
+- `Dockerfile` & `.dockerignore` — Multi-stage Docker image for the FastAPI backend.
+- `modal_app.py` & `gui_app.py` — Modal deployment entrypoints for the backend API and Gradio GUI.
+- `.github/workflows/CICD.yml` — GitHub Actions CI/CD workflow (format, lint, tests, Docker build/smoke-test/push, and Modal deployments).
 - `Makefile` — Common development and CI tasks.
 
 ## Setup
@@ -65,6 +68,30 @@ Available endpoints:
 - `POST /predict` — Predict a class for an uploaded image (`file`, optional `classes`).
 - `POST /resize` — Resize an uploaded image (`file`, `width`, `height`).
 - `POST /preprocess` — Preprocess an uploaded image (`file`, `method`, `factor`, `radius`).
+
+### Gradio GUI
+
+Start the API (`make run-api`) and, in another terminal, launch the Gradio frontend locally:
+
+```bash
+API_URL=http://localhost:8000 uv run python gui/app.py
+```
+
+### Docker & Modal Deployment
+
+Build and run the backend container locally:
+
+```bash
+docker build -t mlops-image-classifier .
+docker run -p 8000:8000 mlops-image-classifier
+```
+
+Deploy to Modal:
+
+```bash
+uv run modal deploy modal_app.py
+API_URL=<BACKEND_API_URL> uv run modal deploy gui_app.py
+```
 
 ## Development & CI Checks
 
@@ -84,9 +111,12 @@ Image classification, resizing, and preprocessing application built incrementall
 - `mylib/` — Core image processing and prediction logic (`mylib/image_classifier.py`).
 - `cli/` — Command-line interface built with `click` (`cli/cli.py`).
 - `api/` — FastAPI REST API (`api/api.py`).
+- `gui/` — Gradio web frontend (`gui/app.py`, `gui/requirements.txt`).
 - `templates/` — HTML home page served at `/` (`templates/home.html`).
-- `tests/` — Unit and integration tests (`test_logic.py`, `test_cli.py`, `test_api.py`).
-- `.github/workflows/CI.yml` — GitHub Actions CI workflow (install, format check, lint, and tests).
+- `tests/` — Unit and integration tests (`test_logic.py`, `test_cli.py`, `test_api.py`, `test_gui.py`).
+- `Dockerfile` & `.dockerignore` — Multi-stage Docker image for the FastAPI backend.
+- `modal_app.py` & `gui_app.py` — Modal deployment entrypoints for the backend API and Gradio GUI.
+- `.github/workflows/CICD.yml` — GitHub Actions CI/CD workflow (format, lint, tests, Docker build/smoke-test/push, and Modal deployments).
 - `Makefile` — Common development and CI tasks.
 
 ## Setup
@@ -140,6 +170,30 @@ Available endpoints:
 - `POST /predict` — Predict a class for an uploaded image (`file`, optional `classes`).
 - `POST /resize` — Resize an uploaded image (`file`, `width`, `height`).
 - `POST /preprocess` — Preprocess an uploaded image (`file`, `method`, `factor`, `radius`).
+
+### Gradio GUI
+
+Start the API (`make run-api`) and, in another terminal, launch the Gradio frontend locally:
+
+```bash
+API_URL=http://localhost:8000 uv run python gui/app.py
+```
+
+### Docker & Modal Deployment
+
+Build and run the backend container locally:
+
+```bash
+docker build -t mlops-image-classifier .
+docker run -p 8000:8000 mlops-image-classifier
+```
+
+Deploy to Modal:
+
+```bash
+uv run modal deploy modal_app.py
+API_URL=<BACKEND_API_URL> uv run modal deploy gui_app.py
+```
 
 ## Development & CI Checks
 
