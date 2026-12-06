@@ -6,10 +6,12 @@ Image classification, resizing, and preprocessing application built incrementall
 
 ## Project Structure
 
-- `mylib/` — Core image processing and prediction logic (`mylib/image_classifier.py`).
+- `mylib/` — Core image processing and ONNX Runtime inference (`mylib/image_classifier.py`).
 - `cli/` — Command-line interface built with `click` (`cli/cli.py`).
-- `api/` — FastAPI REST API (`api/api.py`).
+- `api/` — FastAPI REST API loading the ONNX model once at startup (`api/api.py`).
 - `gui/` — Gradio web frontend (`gui/app.py`, `gui/requirements.txt`).
+- `training/` — Transfer learning, Optuna hyperparameter search, MLflow tracking, and ONNX export (`training/train.py`, `training/export.py`).
+- `model/` — Exported ONNX model (`model.onnx`), `class_labels.json`, and `metadata.json`.
 - `templates/` — HTML home page served at `/` (`templates/home.html`).
 - `tests/` — Unit and integration tests (`test_logic.py`, `test_cli.py`, `test_api.py`, `test_gui.py`).
 - `Dockerfile` & `.dockerignore` — Multi-stage Docker image for the FastAPI backend.
@@ -91,6 +93,16 @@ Deploy to Modal:
 ```bash
 uv run modal deploy modal_app.py
 API_URL=<BACKEND_API_URL> uv run modal deploy gui_app.py
+```
+
+### Training & ONNX Export (Lab 3)
+
+Install the optional training dependencies (`torch`, `torchvision`, `mlflow`, `optuna`, `onnx`, `onnxscript`) and run hyperparameter search + ONNX export:
+
+```bash
+uv sync --group train
+uv run --env-file .env python -m training.train --experiment-name /Shared/oxford-iiit-pet-classification --model-name workspace.default.pet-classifier
+uv run --env-file .env python -m training.export --model-name workspace.default.pet-classifier
 ```
 
 ## Development & CI Checks
@@ -108,10 +120,12 @@ Image classification, resizing, and preprocessing application built incrementall
 
 ## Project Structure
 
-- `mylib/` — Core image processing and prediction logic (`mylib/image_classifier.py`).
+- `mylib/` — Core image processing and ONNX Runtime inference (`mylib/image_classifier.py`).
 - `cli/` — Command-line interface built with `click` (`cli/cli.py`).
-- `api/` — FastAPI REST API (`api/api.py`).
+- `api/` — FastAPI REST API loading the ONNX model once at startup (`api/api.py`).
 - `gui/` — Gradio web frontend (`gui/app.py`, `gui/requirements.txt`).
+- `training/` — Transfer learning, Optuna hyperparameter search, MLflow tracking, and ONNX export (`training/train.py`, `training/export.py`).
+- `model/` — Exported ONNX model (`model.onnx`), `class_labels.json`, and `metadata.json`.
 - `templates/` — HTML home page served at `/` (`templates/home.html`).
 - `tests/` — Unit and integration tests (`test_logic.py`, `test_cli.py`, `test_api.py`, `test_gui.py`).
 - `Dockerfile` & `.dockerignore` — Multi-stage Docker image for the FastAPI backend.
@@ -193,6 +207,16 @@ Deploy to Modal:
 ```bash
 uv run modal deploy modal_app.py
 API_URL=<BACKEND_API_URL> uv run modal deploy gui_app.py
+```
+
+### Training & ONNX Export (Lab 3)
+
+Install the optional training dependencies (`torch`, `torchvision`, `mlflow`, `optuna`, `onnx`, `onnxscript`) and run hyperparameter search + ONNX export:
+
+```bash
+uv sync --group train
+uv run --env-file .env python -m training.train --experiment-name /Shared/oxford-iiit-pet-classification --model-name workspace.default.pet-classifier
+uv run --env-file .env python -m training.export --model-name workspace.default.pet-classifier
 ```
 
 ## Development & CI Checks
