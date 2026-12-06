@@ -307,11 +307,20 @@ def main(
                 device=device,
             )
             mlflow.log_dict({"classes": class_names}, "class_labels.json")
+            model_cpu = model.to("cpu")
+            model_cpu.eval()
+            sample_input = torch.randn(1, 3, 224, 224, dtype=torch.float32)
+            with torch.no_grad():
+                sample_output = model_cpu(sample_input).numpy()
+            signature = mlflow.models.infer_signature(
+                sample_input.numpy(), sample_output
+            )
             mlflow.pytorch.log_model(
-                model.to("cpu"),
+                model_cpu,
                 name="model",
                 registered_model_name=model_name,
                 serialization_format="pickle",
+                signature=signature,
             )
             click.echo(
                 f"Registered {model_name} ({best['architecture']}) "
