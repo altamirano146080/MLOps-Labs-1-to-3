@@ -1,10 +1,10 @@
 {
   "model_name": "workspace.default.pet-classifier",
-  "version": "1",
+  "version": "3",
   "alias": "champion",
-  "run_id": "caf0f46a2b68430383d14934f506d1d0",
+  "run_id": "bc280a248ffb4ebd901bd7e219b5bca8",
   "metrics": {
-    "onnx_latency_ms": 8.409986272454262,
+    "onnx_latency_ms": 124.61062707006931,
     "onnx_size_mb": 8.886651992797852,
     "test_accuracy": 0.8683565004088307,
     "train_accuracy": 0.9276494565217391,

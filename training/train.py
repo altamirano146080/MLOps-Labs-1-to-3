@@ -247,7 +247,7 @@ def main(
     pruner = optuna.pruners.MedianPruner(n_startup_trials=2, n_warmup_steps=1)
     study = optuna.create_study(direction="maximize", sampler=sampler, pruner=pruner)
 
-    with mlflow.start_run(run_name=f"optuna-study-seed{seed}"):
+    with mlflow.start_run(run_name="optuna_hyperparameter_optimization"):
         mlflow.log_params(
             {
                 "n_trials": n_trials,
@@ -267,24 +267,48 @@ def main(
             batch_size = trial.suggest_categorical("batch_size", [32, 64])
             lr = trial.suggest_float("lr", 1e-4, 1e-2, log=True)
 
-            run_name = f"trial-{trial.number}-{architecture}-bs{batch_size}-lr{lr:.1e}"
+            run_name = f"optuna_trial_{trial.number}"
             with mlflow.start_run(run_name=run_name, nested=True):
-                _, _, val_acc = run_training(
-                    architecture=architecture,
-                    batch_size=batch_size,
-                    lr=lr,
-                    epochs=trial_epochs,
-                    seed=seed,
-                    data_dir=data_path,
-                    device=device,
-                    trial=trial,
-                )
-            return val_acc
+                mlflow.log_param("trial_number", trial.number)
+                try:
+                    _, _, val_acc = run_training(
+                        architecture=architecture,
+                        batch_size=batch_size,
+                        lr=lr,
+                        epochs=trial_epochs,
+                        seed=seed,
+                        data_dir=data_path,
+                        device=device,
+                        trial=trial,
+                    )
+                    mlflow.set_tag("trial_state", "complete")
+                    return val_acc
+                except optuna.TrialPruned:
+                    mlflow.set_tag("trial_state", "pruned")
+                    raise
+                except Exception as exc:
+                    mlflow.set_tag("trial_state", "failed")
+                    mlflow.set_tag("error", str(exc))
+                    raise
 
-        study.optimize(objective, n_trials=n_trials)
+        study.optimize(objective, n_trials=n_trials, catch=(RuntimeError,))
+
+        completed_trials = [
+            t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE
+        ]
+        pruned_trials = [
+            t for t in study.trials if t.state == optuna.trial.TrialState.PRUNED
+        ]
 
         mlflow.log_params({f"best_{k}": v for k, v in study.best_params.items()})
-        mlflow.log_metric("best_trial_val_accuracy", study.best_value)
+        mlflow.log_metrics(
+            {
+                "best_trial_number": study.best_trial.number,
+                "best_trial_val_accuracy": study.best_value,
+                "completed_trials": len(completed_trials),
+                "pruned_trials": len(pruned_trials),
+            }
+        )
 
         trials_df = study.trials_dataframe()
         trials_csv = Path("trials_summary.csv")
@@ -293,10 +317,7 @@ def main(
         trials_csv.unlink(missing_ok=True)
 
         best = study.best_params
-        best_run_name = (
-            f"best-{best['architecture']}-bs{best['batch_size']}-lr{best['lr']:.1e}"
-        )
-        with mlflow.start_run(run_name=best_run_name, nested=True):
+        with mlflow.start_run(run_name="final_model_training", nested=True):
             model, class_names, final_val_acc = run_training(
                 architecture=best["architecture"],
                 batch_size=best["batch_size"],
