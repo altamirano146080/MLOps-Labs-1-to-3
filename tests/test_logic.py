@@ -146,3 +146,11 @@ def test_onnx_classifier_predict():
     img = Image.new("RGB", (64, 48), color=(100, 140, 180))
     label = classifier.predict(img)
     assert label in classifier.classes
+
+
+def test_onnx_classifier_missing_metadata(tmp_path: Path):
+    """Verify that ONNXImageClassifier defaults metadata to {} when file is absent."""
+    from mylib.image_classifier import ONNXImageClassifier
+
+    classifier = ONNXImageClassifier(metadata_path=tmp_path / "missing.json")
+    assert classifier.metadata == {}
