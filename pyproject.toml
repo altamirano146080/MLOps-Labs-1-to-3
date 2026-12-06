@@ -8,9 +8,11 @@ requires-python = ">=3.13"
 dependencies = [
     "click>=8.3.0",
     "fastapi>=0.119.1",
+    "gradio>=6.33.0",
     "jinja2>=3.1.6",
     "pillow>=11.0.0",
     "python-multipart>=0.0.20",
+    "requests>=2.34.2",
     "uvicorn>=0.38.0",
 ]
 
@@ -18,7 +20,8 @@ dependencies = [
 [dependency-groups]
 dev = [
     "black>=25.9.0",
-    "httpx>=0.28.1",      # needed by FastAPI's TestClient
+    "httpx>=0.28.1", # needed by FastAPI's TestClient
+    "modal>=1.7.0",
     "pylint>=4.0.2",
     "pytest>=8.4.2",
     "pytest-cov>=7.0.0",

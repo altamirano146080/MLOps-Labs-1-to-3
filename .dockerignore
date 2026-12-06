@@ -1,0 +1,36 @@
+# Version control & CI
+.git/
+.github/
+
+# Virtual environments & caches
+.venv/
+__pycache__/
+*.py[codz]
+*$py.class
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Non-API project files
+tests/
+cli/
+gui/
+LabsPDFs/
+modal_app.py
+gui_app.py
+
+# Documentation & tooling
+README.md
+LICENSE
+Makefile
+Dockerfile
+.dockerignore
+.gitignore
+.python-version
+
+# IDE & logs
+.vscode/
+.idea/
+*.log
+
