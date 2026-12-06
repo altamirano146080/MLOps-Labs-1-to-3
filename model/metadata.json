@@ -1,0 +1,15 @@
+{
+  "model_name": "pet-classifier",
+  "version": "1",
+  "alias": "champion",
+  "run_id": "6e5d7f2530b3419798da90ffb70a52ca",
+  "metrics": {
+    "train_loss": 0.35617013178441836,
+    "train_accuracy": 0.9276494565217391,
+    "val_loss": 0.43970895590989484,
+    "val_accuracy": 0.8858695652173914,
+    "test_accuracy": 0.8683565004088307,
+    "onnx_size_mb": 8.886651992797852,
+    "onnx_latency_ms": 159.2898927628994
+  }
+}

@@ -3,19 +3,20 @@ Integration testing with the API
 """
 
 import io
+import json
 import runpy
 from PIL import Image
 import pytest
 from fastapi.testclient import TestClient
 
 from api.api import app
-from mylib.image_classifier import DEFAULT_CLASSES
 
 
 @pytest.fixture
 def client():
-    """Testing client from FastAPI."""
-    return TestClient(app)
+    """Testing client from FastAPI with lifespan enabled."""
+    with TestClient(app) as test_client:
+        yield test_client
 
 
 @pytest.fixture
@@ -36,43 +37,22 @@ def test_home_endpoint(client):
 
 
 def test_health_endpoint(client):
-    """Verify that the health check answers."""
+    """Verify that the health check answers with status ok."""
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json()["status"] == "ok"
 
 
-def test_predict_endpoint_default_classes(client, sample_jpeg_bytes):
-    """Verify that /predict returns a valid default class for an uploaded image."""
+def test_predict_endpoint_returns_valid_class(client, sample_jpeg_bytes):
+    """Verify that /predict returns a valid class from class_labels.json."""
+    with open("model/class_labels.json", "r", encoding="utf-8") as f:
+        valid_classes = set(json.load(f)["classes"])
     response = client.post(
         "/predict",
         files={"file": ("sample.jpg", io.BytesIO(sample_jpeg_bytes), "image/jpeg")},
     )
     assert response.status_code == 200
-    assert response.json()["class"] in DEFAULT_CLASSES
-
-
-def test_predict_endpoint_custom_classes(client, sample_jpeg_bytes):
-    """Verify that /predict respects custom comma-separated class names."""
-    custom_classes = "car,bike,bus"
-    response = client.post(
-        "/predict",
-        files={"file": ("sample.jpg", io.BytesIO(sample_jpeg_bytes), "image/jpeg")},
-        data={"classes": custom_classes},
-    )
-    assert response.status_code == 200
-    assert response.json()["class"] in {"car", "bike", "bus"}
-
-
-def test_predict_endpoint_empty_classes(client, sample_jpeg_bytes):
-    """Verify that empty classes are rejected with HTTP 400."""
-    response = client.post(
-        "/predict",
-        files={"file": ("sample.jpg", io.BytesIO(sample_jpeg_bytes), "image/jpeg")},
-        data={"classes": " , "},
-    )
-    assert response.status_code == 400
-    assert "classes" in response.json()["detail"]
+    assert response.json()["class"] in valid_classes
 
 
 def test_predict_endpoint_invalid_image(client):

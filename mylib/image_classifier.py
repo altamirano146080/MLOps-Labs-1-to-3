@@ -2,10 +2,13 @@
 Image classifier library: the business logic shared by the CLI and the API.
 """
 
+import json
 from pathlib import Path
 import random
 from typing import Union
 
+import numpy as np
+import onnxruntime as ort
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 DEFAULT_CLASSES: tuple[str, ...] = ("cat", "dog", "bird")
@@ -107,3 +110,48 @@ def to_grayscale_rgb(image: ImageInput) -> Image.Image:
     """Convert image to grayscale and back to 3-channel RGB."""
     rgb_image = _load_rgb_image(image)
     return ImageOps.grayscale(rgb_image).convert("RGB")
+
+
+class ONNXImageClassifier:
+    """ONNX Runtime image classifier loaded once at service startup."""
+
+    def __init__(
+        self,
+        model_path: Union[str, Path] = "model/model.onnx",
+        labels_path: Union[str, Path] = "model/class_labels.json",
+        metadata_path: Union[str, Path] = "model/metadata.json",
+        intra_op_num_threads: int = 2,
+    ) -> None:
+        with open(labels_path, "r", encoding="utf-8") as f:
+            self.classes: list[str] = json.load(f)["classes"]
+
+        meta_file = Path(metadata_path)
+        if meta_file.is_file():
+            with open(meta_file, "r", encoding="utf-8") as f:
+                self.metadata: dict = json.load(f)
+        else:
+            self.metadata = {}
+
+        sess_options = ort.SessionOptions()
+        sess_options.intra_op_num_threads = intra_op_num_threads
+
+        self.session = ort.InferenceSession(
+            str(model_path),
+            sess_options=sess_options,
+            providers=["CPUExecutionProvider"],
+        )
+        self.input_name = self.session.get_inputs()[0].name
+
+    def preprocess(self, image: ImageInput) -> np.ndarray:
+        """Preprocess an image to (1, 3, 224, 224) float32 in [0, 1]."""
+        rgb_image = _load_rgb_image(image).resize((224, 224), Image.Resampling.BILINEAR)
+        arr = np.asarray(rgb_image, dtype=np.float32) / 255.0
+        arr = np.transpose(arr, (2, 0, 1))
+        return np.expand_dims(arr, axis=0)
+
+    def predict(self, image: ImageInput) -> str:
+        """Run ONNX inference and return the predicted class label."""
+        inputs = {self.input_name: self.preprocess(image)}
+        outputs = self.session.run(None, inputs)
+        logits = outputs[0][0]
+        return self.classes[int(np.argmax(logits))]

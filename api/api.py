@@ -9,6 +9,7 @@ Endpoints:
     POST /preprocess  preprocess an uploaded image (form data: file, method, factor, radius)
 """
 
+from contextlib import asynccontextmanager
 import io
 from pathlib import Path
 
@@ -16,15 +17,15 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from PIL import Image, UnidentifiedImageError
+from starlette.concurrency import run_in_threadpool
 
 from mylib.image_classifier import (
-    DEFAULT_CLASSES,
+    ONNXImageClassifier,
     adjust_brightness,
     adjust_contrast,
     apply_gaussian_blur,
     equalize_histogram,
     normalize_orientation,
-    predict,
     resize,
     to_grayscale_rgb,
 )
@@ -38,11 +39,20 @@ PREPROCESS_OPERATIONS = {
     "to-grayscale-rgb": to_grayscale_rgb,
 }
 
+
+@asynccontextmanager
+async def lifespan(app_instance: FastAPI):
+    """Load the ONNX classifier once at startup."""
+    app_instance.state.classifier = ONNXImageClassifier()
+    yield
+
+
 # Create an instance of FastAPI
 app = FastAPI(
     title="API of the Image Classifier using FastAPI",
     description="API to predict, resize, and preprocess images using mylib.image_classifier",
-    version="1.1.0",
+    version="2.0.0",
+    lifespan=lifespan,
 )
 
 # The templates folder is located relative to this file, so the API works
@@ -80,28 +90,25 @@ def home(request: Request):
 
 
 @app.get("/health")
-def health():
+def health(request: Request):
     """Health check: it answers while the API is running."""
-    return {"status": "ok"}
+    classifier = getattr(request.app.state, "classifier", None)
+    return {"status": "ok", "model": classifier.metadata if classifier else {}}
 
 
 @app.post("/predict")
 async def predict_endpoint(
+    request: Request,
     file: UploadFile = File(...),
-    classes: str = Form(",".join(DEFAULT_CLASSES)),
 ):
     """
-    Predict a class label for an uploaded image.
+    Predict a class label for an uploaded image using the ONNX model.
 
     - file: binary image file (multipart/form-data)
-    - classes: comma-separated candidate class names
     """
     image = await _read_uploaded_image(file)
-    class_tuple = tuple(c.strip() for c in classes.split(",") if c.strip())
-    try:
-        predicted_class = predict(image, classes=class_tuple)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    classifier: ONNXImageClassifier = request.app.state.classifier
+    predicted_class = await run_in_threadpool(classifier.predict, image)
     return {"class": predicted_class}
 
 

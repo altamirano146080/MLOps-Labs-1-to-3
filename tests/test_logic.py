@@ -130,3 +130,19 @@ def test_normalize_orientation_missing_file_raises(tmp_path: Path):
     """Tests that normalize_orientation raises FileNotFoundError for missing paths."""
     with pytest.raises(FileNotFoundError):
         normalize_orientation(tmp_path / "missing.jpg")
+
+
+def test_onnx_model_artifacts_exist():
+    """Verify that the exported ONNX model and class labels exist."""
+    assert Path("model/model.onnx").is_file()
+    assert Path("model/class_labels.json").is_file()
+
+
+def test_onnx_classifier_predict():
+    """Verify that ONNXImageClassifier loads and predicts a valid class."""
+    from mylib.image_classifier import ONNXImageClassifier
+
+    classifier = ONNXImageClassifier()
+    img = Image.new("RGB", (64, 48), color=(100, 140, 180))
+    label = classifier.predict(img)
+    assert label in classifier.classes
