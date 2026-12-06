@@ -27,7 +27,7 @@ format-check:
 	uv run black --check --diff $(SRC) tests
 
 lint:
-	uv run pylint --recursive=y --disable=R,C $(SRC)
+	uv run pylint --rcfile=.pylintrc --ignore-patterns=test_.*\.py $(SRC)
 
 test:
 	uv run python -m pytest tests -vv --cov=mylib --cov=api --cov=cli --cov=gui \

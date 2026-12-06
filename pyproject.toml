@@ -10,6 +10,8 @@ dependencies = [
     "fastapi>=0.119.1",
     "gradio>=6.33.0",
     "jinja2>=3.1.6",
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
     "pillow>=11.0.0",
     "python-multipart>=0.0.20",
     "requests>=2.34.2",
@@ -25,4 +27,12 @@ dev = [
     "pylint>=4.0.2",
     "pytest>=8.4.2",
     "pytest-cov>=7.0.0",
+]
+train = [
+    "mlflow>=3.18.0",
+    "onnx>=1.23.2",
+    "onnxscript>=0.7.2",
+    "optuna>=5.1.0",
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
 ]

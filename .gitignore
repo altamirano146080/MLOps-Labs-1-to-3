@@ -226,3 +226,12 @@ LabsPDFs/
 
 # Gradio
 .gradio/
+
+
+# ML-related directories and files
+data/
+mlflow.db
+mlruns/
+plots/
+results/
+.env
