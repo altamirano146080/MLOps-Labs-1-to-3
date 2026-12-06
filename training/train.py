@@ -268,6 +268,7 @@ def main(
             lr = trial.suggest_float("lr", 1e-4, 1e-2, log=True)
 
             run_name = f"optuna_trial_{trial.number}"
+            pruned = False
             with mlflow.start_run(run_name=run_name, nested=True):
                 mlflow.log_param("trial_number", trial.number)
                 try:
@@ -285,11 +286,14 @@ def main(
                     return val_acc
                 except optuna.TrialPruned:
                     mlflow.set_tag("trial_state", "pruned")
-                    raise
+                    pruned = True
                 except Exception as exc:
                     mlflow.set_tag("trial_state", "failed")
                     mlflow.set_tag("error", str(exc))
                     raise
+
+            if pruned:
+                raise optuna.TrialPruned()
 
         study.optimize(objective, n_trials=n_trials, catch=(RuntimeError,))
 
